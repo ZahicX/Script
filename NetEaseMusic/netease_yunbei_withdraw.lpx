@@ -1,0 +1,40 @@
+#!name = 网易云音乐 云贝提现
+#!desc = 自动抓取 MUSIC_U 登录令牌；每天 00/08/12/18/20 点云贝名额补充后，按云贝余额自动选择最高可用档位抢提现（0.5/1/5/15/25 元五档），当天成功后自动停手
+#!author = Zahic
+#!icon = https://raw.githubusercontent.com/ZahicX/Script/main/icon/NetEase_Cloud_Music.png
+#!date = v1.0.2 2026年12月19日22:45:14
+#!system = iOS,iPadOS,macOS
+#!loon_version = 3.5.1(983)
+#!tag = 签到,提现,网易云音乐
+#!type = normal
+
+[Argument]
+capture = switch,true,tag=抓取凭证,desc=开启后从 *.music.163.com 请求的 Cookie 中自动抓取 MUSIC_U（关闭则只定时提现，不更新凭证）
+channel = input,"auto",tag=提现渠道,desc=auto 自动（优先已实名的银行卡，其次支付宝）/ BANK_CARD 银行卡 / ALIPAY 支付宝
+rank = input,"auto",tag=提现档位,desc=auto 自动选最高可用档；也可填 1~5（1=0.5元/5000云贝 2=1元/10000 3=5元/50000 4=15元/150000 5=25元/250000）
+prewarm = switch,true,tag=整点预热,desc=整点前 3 秒预取余额与档位缓存，整点先用缓存发第一枪，提高抢名额成功率
+slot_0 = switch,true,tag=00 点场,desc=每天 00:00 补充提现名额
+slot_8 = switch,true,tag=08 点场,desc=每天 08:00 补充提现名额
+slot_12 = switch,true,tag=12 点场,desc=每天 12:00 补充提现名额
+slot_18 = switch,true,tag=18 点场,desc=每天 18:00 补充提现名额
+slot_20 = switch,true,tag=20 点场,desc=每天 20:00 补充提现名额
+debug = switch,false,tag=Debug日志,desc=开启后在脚本任务运行日志输出请求与状态时间线
+
+[Script]
+# 凭证抓取：命中网易云音乐域时，从请求头 Cookie 中提取 MUSIC_U（脚本自请求带 x-nm-mark 会被排除）
+request if ${url} ~= /^https?:\/\/([a-zA-Z0-9-]+\.)?music\.163\.com\// then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${capture}, ${debug}}) with enable=${capture}, tag="网易云云贝 凭证抓取", requires_body=false
+# 整点预热：整点前 3 秒缓存余额 / 五档库存，整点主任务可直接用缓存先发一枪
+cron "57 59 23 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${prewarm}, ${debug}}) with enable=${prewarm}, tag="网易云提现 00 点预热", timeout=60
+cron "57 59 7 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${prewarm}, ${debug}}) with enable=${prewarm}, tag="网易云提现 08 点预热", timeout=60
+cron "57 59 11 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${prewarm}, ${debug}}) with enable=${prewarm}, tag="网易云提现 12 点预热", timeout=60
+cron "57 59 17 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${prewarm}, ${debug}}) with enable=${prewarm}, tag="网易云提现 18 点预热", timeout=60
+cron "57 59 19 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${prewarm}, ${debug}}) with enable=${prewarm}, tag="网易云提现 20 点预热", timeout=60
+# 五个时段主任务：整点启动，成功即停，最多 3 发
+cron "0 0 0 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${channel}, ${rank}, ${debug}}) with enable=${slot_0}, tag="网易云提现 00 点", timeout=120
+cron "0 0 8 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${channel}, ${rank}, ${debug}}) with enable=${slot_8}, tag="网易云提现 08 点", timeout=120
+cron "0 0 12 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${channel}, ${rank}, ${debug}}) with enable=${slot_12}, tag="网易云提现 12 点", timeout=120
+cron "0 0 18 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${channel}, ${rank}, ${debug}}) with enable=${slot_18}, tag="网易云提现 18 点", timeout=120
+cron "0 0 20 * * *" then script("https://raw.githubusercontent.com/ZahicX/Script/main/NetEaseMusic/netease_yunbei_withdraw.js", {${channel}, ${rank}, ${debug}}) with enable=${slot_20}, tag="网易云提现 20 点", timeout=120
+
+[Mitm]
+hostname = *.music.163.com, music.163.com
