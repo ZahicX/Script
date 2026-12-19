@@ -6,11 +6,13 @@
 #!system_version = 15
 #!loon_version = 3.5.1(988)
 #!tag = 签到,工具
-#!date = 2026-11-10 16:14:21
+#!date = 2026-12-19 22:56:01
 #!type = normal
 
 # 端点与鉴权口径来自 CreditDaddy（MIT · techysy）。
-# token 只存本机、只发给对应平台官方接口。脚本文件 agent_checkin_all.js 要和本插件放在一起。
+# token 只存本机、只发给对应平台官方接口。脚本引用远端：
+# https://raw.githubusercontent.com/ZahicX/Script/main/Agent_Checkin/agent_checkin_all.js
+# （仓库 ZahicX/Script，改完本地脚本要同步推上去，Loon 拉到的才是新版）
 #
 # 凭据怎么来：电脑上跑 `node tools/export-state.js`（或直接把它拖进终端回车），
 # 把输出的那一行贴进插件参数 Agent State（唯一入口，脚本不读写持久化里的 agent_state）。
@@ -46,8 +48,8 @@ agent_state = input,"",tag=Agent State,desc=凭据唯一入口：贴 export-stat
 
 # 每次 cron 跑三个平台：一个任务、一份日志、一条通知。三个平台开关决定本次跑哪几家，
 # 两条 cron 各有自己的开关，可以单独关掉其中一条。
-cron ${cron} then script("agent_checkin_all.js", {${agent_state}, ${notify}, ${wb_enable}, ${trae_enable}, ${qoder_enable}}) with enable=${cron_enable}, tag="三平台签到（第一次）", timeout=300
+cron ${cron} then script("https://raw.githubusercontent.com/ZahicX/Script/main/Agent_Checkin/agent_checkin_all.js", {${agent_state}, ${notify}, ${wb_enable}, ${trae_enable}, ${qoder_enable}}) with enable=${cron_enable}, tag="三平台签到（第一次）", timeout=300
 
 # 第二次（补跑）：默认每天 13:00，用来兜住 10:05 那次失败的情况。
 # 当天已经签过的平台会由服务端判定为「已签」，不会重复领；不想要就关掉上面的「第二次签到」开关。
-cron ${cron2} then script("agent_checkin_all.js", {${agent_state}, ${notify}, ${wb_enable}, ${trae_enable}, ${qoder_enable}}) with enable=${cron2_enable}, tag="三平台签到（第二次）", timeout=300
+cron ${cron2} then script("https://raw.githubusercontent.com/ZahicX/Script/main/Agent_Checkin/agent_checkin_all.js", {${agent_state}, ${notify}, ${wb_enable}, ${trae_enable}, ${qoder_enable}}) with enable=${cron2_enable}, tag="三平台签到（第二次）", timeout=300
